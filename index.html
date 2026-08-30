@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NÓ-1 · Motor de Decisão para Triagem de Lesões Orais</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0A0F1C;
+    --surface: #101828;
+    --surface-2: #16213A;
+    --line: #24304D;
+    --teal: #4FD9C7;
+    --teal-dim: #2A6E68;
+    --amber: #F2B84B;
+    --red: #F0645A;
+    --text: #E7ECF6;
+    --muted: #7E8CAC;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+    --disp: 'Space Grotesk', sans-serif;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(79,217,199,0.08), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.5;
+    padding:28px 20px 64px;
+    min-height:100vh;
+  }
+  .wrap{ max-width:1180px; margin:0 auto; }
+
+  /* Header */
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:16px; flex-wrap:wrap;
+    padding-bottom:22px; margin-bottom:26px;
+    border-bottom:1px solid var(--line);
+  }
+  .brand{ display:flex; align-items:center; gap:14px; }
+  .brand-mark{
+    width:44px; height:44px; border-radius:10px;
+    background:var(--surface-2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    position:relative; flex:none;
+  }
+  .brand-mark::after{
+    content:''; position:absolute; width:10px; height:10px; border-radius:50%;
+    background:var(--teal); top:6px; right:6px;
+    box-shadow:0 0 10px 2px rgba(79,217,199,0.7);
+    animation:pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.35;} }
+  .brand-mark svg{ width:24px; height:24px; }
+  h1{
+    font-family:var(--disp); font-weight:600; font-size:20px; margin:0;
+    letter-spacing:0.01em;
+  }
+  .brand small{ display:block; color:var(--muted); font-size:12.5px; margin-top:2px; font-family:var(--mono); }
+  .status{
+    font-family:var(--mono); font-size:12px; color:var(--teal);
+    background:rgba(79,217,199,0.08); border:1px solid var(--teal-dim);
+    padding:7px 12px; border-radius:20px; display:flex; align-items:center; gap:8px;
+  }
+  .status .dot{ width:7px; height:7px; border-radius:50%; background:var(--teal); animation:pulse 2s infinite; }
+
+  /* Layout */
+  .grid{ display:grid; grid-template-columns: 1.05fr 1.35fr; gap:22px; }
+  @media (max-width:920px){ .grid{ grid-template-columns:1fr; } }
+
+  .panel{
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    padding:22px;
+  }
+  .panel h2{
+    font-family:var(--disp); font-size:14px; text-transform:uppercase; letter-spacing:0.08em;
+    color:var(--muted); margin:0 0 18px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .panel h2::before{ content:''; width:3px; height:14px; background:var(--teal); border-radius:2px; }
+
+  /* Form */
+  .field{ margin-bottom:16px; }
+  .field label{
+    display:block; font-size:12.5px; color:var(--muted); margin-bottom:7px;
+    font-family:var(--mono);
+  }
+  select, .chip-group{
+    width:100%;
+  }
+  select{
+    background:var(--surface-2); border:1px solid var(--line); color:var(--text);
+    padding:10px 12px; border-radius:8px; font-family:var(--sans); font-size:14px;
+    appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%237E8CAC'/></svg>");
+    background-repeat:no-repeat; background-position:right 14px center;
+  }
+  select:focus, input:focus{ outline:2px solid var(--teal); outline-offset:1px; }
+  .range-row{ display:flex; align-items:center; gap:12px; }
+  input[type=range]{ flex:1; accent-color:var(--teal); }
+  .range-val{ font-family:var(--mono); font-size:13px; color:var(--teal); min-width:52px; text-align:right; }
+
+  .chip-group{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{
+    font-size:12.5px; padding:7px 12px; border-radius:20px;
+    border:1px solid var(--line); background:var(--surface-2); color:var(--muted);
+    cursor:pointer; user-select:none; transition:all .15s ease;
+    font-family:var(--sans);
+  }
+  .chip.on{ border-color:var(--teal); color:var(--teal); background:rgba(79,217,199,0.09); }
+  .chip:focus-visible{ outline:2px solid var(--teal); }
+
+  .run-btn{
+    width:100%; margin-top:6px;
+    background:var(--teal); color:#06231F; border:none; border-radius:9px;
+    padding:13px; font-family:var(--disp); font-weight:600; font-size:14.5px;
+    cursor:pointer; letter-spacing:0.02em;
+    transition:transform .1s ease, box-shadow .2s ease;
+  }
+  .run-btn:hover{ box-shadow:0 6px 22px -6px rgba(79,217,199,0.6); }
+  .run-btn:active{ transform:scale(0.98); }
+  .run-btn:disabled{ opacity:0.5; cursor:not-allowed; box-shadow:none; }
+
+  /* Pipeline / trace */
+  .trace{ display:flex; flex-direction:column; gap:0; margin-bottom:18px; }
+  .node{
+    display:flex; gap:14px; padding:12px 0; position:relative;
+    opacity:0.35; transition:opacity .3s ease;
+  }
+  .node.active{ opacity:1; }
+  .node:not(:last-child)::before{
+    content:''; position:absolute; left:15px; top:38px; bottom:-6px; width:1px;
+    background:var(--line);
+  }
+  .node-dot{
+    width:32px; height:32px; border-radius:50%; flex:none;
+    background:var(--surface-2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:12px; color:var(--muted);
+    transition:all .3s ease; z-index:1;
+  }
+  .node.active .node-dot{ border-color:var(--teal); color:var(--teal); box-shadow:0 0 0 3px rgba(79,217,199,0.12); }
+  .node.done .node-dot{ background:var(--teal); color:#06231F; border-color:var(--teal); }
+  .node-body strong{ display:block; font-size:14px; margin-bottom:2px; }
+  .node-body span{ font-size:12.5px; color:var(--muted); }
+
+  .log{
+    background:#070B14; border:1px solid var(--line); border-radius:10px;
+    padding:14px 16px; font-family:var(--mono); font-size:12px; color:var(--teal);
+    min-height:64px; max-height:150px; overflow-y:auto;
+  }
+  .log div{ margin-bottom:5px; opacity:0; animation:fadeIn .3s forwards; }
+  .log .dim{ color:var(--muted); }
+  @keyframes fadeIn{ to{ opacity:1; } }
+
+  /* Results */
+  .placeholder{
+    color:var(--muted); font-size:13.5px; text-align:center; padding:50px 10px;
+    border:1px dashed var(--line); border-radius:10px;
+  }
+  .risk-banner{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 18px; border-radius:10px; margin-bottom:18px; gap:12px; flex-wrap:wrap;
+  }
+  .risk-banner .label{ font-family:var(--mono); font-size:12px; opacity:0.85; }
+  .risk-banner .value{ font-family:var(--disp); font-size:20px; font-weight:700; }
+  .risk-low{ background:rgba(79,217,199,0.1); border:1px solid var(--teal-dim); color:var(--teal); }
+  .risk-mid{ background:rgba(242,184,75,0.1); border:1px solid #6b5624; color:var(--amber); }
+  .risk-high{ background:rgba(240,100,90,0.12); border:1px solid #6b2e2a; color:var(--red); }
+
+  .dx-row{ margin-bottom:14px; }
+  .dx-top{ display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:6px; }
+  .dx-top .name{ font-weight:600; }
+  .dx-top .pct{ font-family:var(--mono); color:var(--muted); }
+  .bar-track{ height:7px; background:var(--surface-2); border-radius:5px; overflow:hidden; }
+  .bar-fill{ height:100%; background:linear-gradient(90deg, var(--teal-dim), var(--teal)); width:0%; transition:width .7s ease; border-radius:5px; }
+
+  .action-box{
+    margin-top:20px; padding:16px 18px; border-radius:10px;
+    background:var(--surface-2); border:1px solid var(--line);
+  }
+  .action-box h3{ margin:0 0 6px; font-size:13px; font-family:var(--mono); color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; }
+  .action-box p{ margin:0; font-size:14px; }
+
+  .disclaimer{
+    margin-top:26px; padding:14px 16px; border-radius:10px;
+    border:1px solid var(--line); background:var(--surface);
+    color:var(--muted); font-size:12.5px; display:flex; gap:10px;
+  }
+  .disclaimer svg{ flex:none; width:16px; height:16px; margin-top:2px; stroke:var(--amber); }
+
+  ::-webkit-scrollbar{ width:8px; }
+  ::-webkit-scrollbar-thumb{ background:var(--line); border-radius:4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#4FD9C7" stroke-width="1.6"><path d="M12 3a5 5 0 0 0-5 5c0 1.7.8 2.7 1.5 3.6.5.6.8 1.1.8 1.9v.5a1 1 0 0 0 1 1h3.4a1 1 0 0 0 1-1v-.5c0-.8.3-1.3.8-1.9.7-.9 1.5-1.9 1.5-3.6a5 5 0 0 0-5-5Z"/><path d="M10.5 18h3M11 21h2"/></svg>
+      </div>
+      <div>
+        <h1>NÓ-1 · Núcleo de Decisão para Triagem Oral</h1>
+        <small>protótipo de motor de decisão — robô de diagnóstico de lesões bucais</small>
+      </div>
+    </div>
+    <div class="status"><span class="dot"></span> núcleo em espera</div>
+  </header>
+
+  <div class="grid">
+
+    <!-- INPUT PANEL -->
+    <div class="panel">
+      <h2>Entrada sensorial</h2>
+
+      <div class="field">
+        <label>Cor predominante da lesão</label>
+        <select id="cor">
+          <option value="rosea">Rósea / mucosa normal</option>
+          <option value="branca">Branca (leucoplásica)</option>
+          <option value="vermelha">Vermelha (eritroplásica)</option>
+          <option value="mista" selected>Mista vermelho-branca</option>
+          <option value="pigmentada">Pigmentada / enegrecida</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Superfície / textura</label>
+        <select id="textura">
+          <option value="lisa">Lisa</option>
+          <option value="ulcerada" selected>Ulcerada</option>
+          <option value="verrucosa">Verrucosa / papilar</option>
+          <option value="vesicular">Vesicular (agrupada)</option>
+          <option value="necrotica">Necrótica</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Bordas</label>
+        <select id="bordas">
+          <option value="definidas">Bem definidas / regulares</option>
+          <option value="elevadas">Elevadas / endurecidas</option>
+          <option value="irregulares" selected>Irregulares / infiltrativas</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Tamanho — <span id="tamanhoLbl">8 mm</span></label>
+        <div class="range-row">
+          <input type="range" id="tamanho" min="1" max="40" value="8">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Duração da lesão</label>
+        <select id="duracao">
+          <option value="curta">Menos de 2 semanas</option>
+          <option value="media">2 a 4 semanas</option>
+          <option value="persistente" selected>Mais de 4 semanas / persistente</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Sintomas e achados à palpação</label>
+        <div class="chip-group" id="sintomas">
+          <div class="chip" data-v="dor">Dolorosa</div>
+          <div class="chip" data-v="ardencia">Ardência</div>
+          <div class="chip" data-v="sangramento">Sangra ao toque</div>
+          <div class="chip" data-v="induracao">Endurecida / fixa</div>
+          <div class="chip" data-v="recorrente">Recorrente (já ocorreu antes)</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Fatores de risco do paciente</label>
+        <div class="chip-group" id="riscos">
+          <div class="chip" data-v="tabaco">Tabagismo</div>
+          <div class="chip" data-v="alcool">Etilismo</div>
+          <div class="chip" data-v="sol">Exposição solar (lábio)</div>
+          <div class="chip" data-v="imuno">Imunossupressão</div>
+          <div class="chip" data-v="trauma">Trauma crônico local</div>
+        </div>
+      </div>
+
+      <button class="run-btn" id="runBtn">Executar análise</button>
+    </div>
+
+    <!-- DECISION PANEL -->
+    <div class="panel">
+      <h2>Processo de decisão</h2>
+
+      <div class="trace" id="trace">
+        <div class="node" data-step="0">
+          <div class="node-dot">01</div>
+          <div class="node-body"><strong>Captação</strong><span>Leitura das variáveis inseridas pelo sensor</span></div>
+        </div>
+        <div class="node" data-step="1">
+          <div class="node-dot">02</div>
+          <div class="node-body"><strong>Extração de características</strong><span>Normalização de cor, textura e morfologia</span></div>
+        </div>
+        <div class="node" data-step="2">
+          <div class="node-dot">03</div>
+          <div class="node-body"><strong>Base de conhecimento</strong><span>Comparação com 9 padrões lesionais de referência</span></div>
+        </div>
+        <div class="node" data-step="3">
+          <div class="node-dot">04</div>
+          <div class="node-body"><strong>Motor de pontuação de risco</strong><span>Ponderação inspirada em critérios de suspeição (ABCDE de mucosa)</span></div>
+        </div>
+        <div class="node" data-step="4">
+          <div class="node-dot">05</div>
+          <div class="node-body"><strong>Triagem e recomendação</strong><span>Diagnóstico diferencial + conduta sugerida</span></div>
+        </div>
+      </div>
+
+      <div class="log" id="log"></div>
+
+      <div id="results" style="margin-top:20px;">
+        <div class="placeholder" id="placeholder">Preencha as características da lesão e execute a análise para ver o diagnóstico diferencial e a triagem de risco.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+    <div>Protótipo de apoio à decisão para fins de estudo e desenvolvimento. As probabilidades são heurísticas, não um modelo clínico validado. Nenhuma lesão deve ser diagnosticada ou descartada sem exame presencial, e lesões com critérios de suspeição exigem biópsia e avaliação anatomopatológica.</div>
+  </div>
+
+</div>
+
+<script>
+const tamanho = document.getElementById('tamanho');
+const tamanhoLbl = document.getElementById('tamanhoLbl');
+tamanho.addEventListener('input', () => tamanhoLbl.textContent = tamanho.value + ' mm');
+
+function setupChips(id){
+  const group = document.getElementById(id);
+  group.querySelectorAll('.chip').forEach(chip=>{
+    chip.tabIndex = 0;
+    chip.addEventListener('click', ()=> chip.classList.toggle('on'));
+    chip.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); chip.click(); } });
+  });
+}
+setupChips('sintomas');
+setupChips('riscos');
+
+function getChipValues(id){
+  return [...document.querySelectorAll('#'+id+' .chip.on')].map(c=>c.dataset.v);
+}
+
+// --- Base de conhecimento: pontuação heurística por hipótese diagnóstica ---
+function computeDiagnoses(input){
+  const scores = {
+    'Fibroma traumático / hiperplasia fibrosa': 0,
+    'Estomatite aftosa recorrente': 0,
+    'Candidíase oral': 0,
+    'Líquen plano oral': 0,
+    'Mucocele': 0,
+    'Lesão herpética': 0,
+    'Leucoplasia': 0,
+    'Eritroplasia': 0,
+    'Carcinoma espinocelular (suspeita)': 0,
+  };
+
+  const add = (dx, v) => scores[dx] += v;
+
+  // Cor
+  if(input.cor==='branca'){ add('Leucoplasia',3); add('Candidíase oral',2); add('Líquen plano oral',2); }
+  if(input.cor==='vermelha'){ add('Eritroplasia',4); add('Carcinoma espinocelular (suspeita)',2); }
+  if(input.cor==='mista'){ add('Leucoplasia',2); add('Carcinoma espinocelular (suspeita)',2); add('Eritroplasia',1); }
+  if(input.cor==='rosea'){ add('Fibroma traumático / hiperplasia fibrosa',2); add('Mucocele',1); }
+  if(input.cor==='pigmentada'){ add('Carcinoma espinocelular (suspeita)',1); }
+
+  // Textura
+  if(input.textura==='lisa'){ add('Fibroma traumático / hiperplasia fibrosa',2); add('Mucocele',3); }
+  if(input.textura==='ulcerada'){ add('Estomatite aftosa recorrente',3); add('Carcinoma espinocelular (suspeita)',2); add('Líquen plano oral',1); }
+  if(input.textura==='verrucosa'){ add('Leucoplasia',3); add('Carcinoma espinocelular (suspeita)',2); }
+  if(input.textura==='vesicular'){ add('Lesão herpética',4); }
+  if(input.textura==='necrotica'){ add('Carcinoma espinocelular (suspeita)',3); }
+
+  // Bordas
+  if(input.bordas==='definidas'){ add('Fibroma traumático / hiperplasia fibrosa',2); add('Mucocele',2); add('Estomatite aftosa recorrente',1); }
+  if(input.bordas==='elevadas'){ add('Carcinoma espinocelular (suspeita)',2); add('Leucoplasia',1); }
+  if(input.bordas==='irregulares'){ add('Carcinoma espinocelular (suspeita)',3); add('Eritroplasia',1); }
+
+  // Tamanho
+  if(input.tamanho>10) add('Carcinoma espinocelular (suspeita)',1);
+  if(input.tamanho<=5){ add('Estomatite aftosa recorrente',1); add('Fibroma traumático / hiperplasia fibrosa',1); }
+
+  // Duração
+  if(input.duracao==='curta'){ add('Lesão herpética',2); add('Estomatite aftosa recorrente',1); }
+  if(input.duracao==='media'){ add('Candidíase oral',1); }
+  if(input.duracao==='persistente'){ add('Leucoplasia',2); add('Líquen plano oral',2); add('Carcinoma espinocelular (suspeita)',3); add('Fibroma traumático / hiperplasia fibrosa',1); }
+
+  // Sintomas
+  if(input.sintomas.includes('dor')){ add('Estomatite aftosa recorrente',2); add('Lesão herpética',2); }
+  if(input.sintomas.includes('ardencia')){ add('Candidíase oral',2); add('Líquen plano oral',1); }
+  if(input.sintomas.includes('sangramento')){ add('Carcinoma espinocelular (suspeita)',3); add('Eritroplasia',1); }
+  if(input.sintomas.includes('induracao')){ add('Carcinoma espinocelular (suspeita)',4); }
+  if(input.sintomas.includes('recorrente')){ add('Estomatite aftosa recorrente',2); add('Lesão herpética',2); add('Líquen plano oral',1); }
+
+  // Fatores de risco
+  if(input.riscos.includes('tabaco')){ add('Leucoplasia',2); add('Carcinoma espinocelular (suspeita)',2); }
+  if(input.riscos.includes('alcool')){ add('Carcinoma espinocelular (suspeita)',2); add('Eritroplasia',1); }
+  if(input.riscos.includes('sol')){ add('Carcinoma espinocelular (suspeita)',1); }
+  if(input.riscos.includes('imuno')){ add('Candidíase oral',3); add('Lesão herpética',1); }
+  if(input.riscos.includes('trauma')){ add('Fibroma traumático / hiperplasia fibrosa',3); add('Mucocele',1); }
+
+  // Normaliza para percentuais (softmax simplificado)
+  const entries = Object.entries(scores).filter(([,v])=>v>0);
+  if(entries.length===0){ entries.push(['Achado inespecífico — reavaliar variáveis', 1]); }
+  const total = entries.reduce((s,[,v])=>s+v,0);
+  const withPct = entries.map(([k,v])=>[k, Math.round((v/total)*100)])
+    .sort((a,b)=>b[1]-a[1]);
+  return withPct.slice(0,4);
+}
+
+function computeRisk(input){
+  let r = 0;
+  if(input.cor==='vermelha') r+=20;
+  if(input.cor==='mista') r+=12;
+  if(input.bordas==='irregulares') r+=20;
+  if(input.bordas==='elevadas') r+=10;
+  if(input.textura==='necrotica') r+=20;
+  if(input.textura==='verrucosa') r+=12;
+  if(input.duracao==='persistente') r+=20;
+  if(input.tamanho>10) r+=8;
+  if(input.sintomas.includes('induracao')) r+=25;
+  if(input.sintomas.includes('sangramento')) r+=15;
+  if(input.riscos.includes('tabaco')) r+=8;
+  if(input.riscos.includes('alcool')) r+=8;
+  if(input.riscos.includes('sol')) r+=4;
+  return Math.min(100, r);
+}
+
+function riskLabel(score){
+  if(score>=55) return {label:'Alto — encaminhamento urgente', cls:'risk-high'};
+  if(score>=28) return {label:'Moderado — investigação em 2 a 3 semanas', cls:'risk-mid'};
+  return {label:'Baixo — observação e controle', cls:'risk-low'};
+}
+
+function actionFor(score){
+  if(score>=55) return 'Encaminhar para estomatologia/cirurgia de cabeça e pescoço com prioridade e indicar biópsia incisional. Documentar com fotografia clínica padronizada.';
+  if(score>=28) return 'Remover possíveis fatores irritativos locais e reavaliar em 14 dias. Se a lesão persistir ou piorar, indicar biópsia.';
+  return 'Manter conduta conservadora, orientar o paciente e reavaliar no retorno de rotina.';
+}
+
+const logEl = document.getElementById('log');
+const traceEl = document.getElementById('trace');
+const nodes = [...traceEl.querySelectorAll('.node')];
+const runBtn = document.getElementById('runBtn');
+
+function logLine(text, dim){
+  const d = document.createElement('div');
+  if(dim) d.className='dim';
+  d.textContent = text;
+  logEl.appendChild(d);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function resetTrace(){
+  nodes.forEach(n=>{ n.classList.remove('active','done'); });
+  logEl.innerHTML = '';
+}
+
+async function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+runBtn.addEventListener('click', async () => {
+  runBtn.disabled = true;
+  document.querySelector('.status').innerHTML = '<span class="dot"></span> processando…';
+  resetTrace();
+  document.getElementById('placeholder')?.remove();
+
+  const input = {
+    cor: document.getElementById('cor').value,
+    textura: document.getElementById('textura').value,
+    bordas: document.getElementById('bordas').value,
+    tamanho: parseInt(tamanho.value,10),
+    duracao: document.getElementById('duracao').value,
+    sintomas: getChipValues('sintomas'),
+    riscos: getChipValues('riscos'),
+  };
+
+  const stepLogs = [
+    ()=> logLine('> sensor: 7 variáveis capturadas do formulário clínico'),
+    ()=> logLine('> visão: cor='+input.cor+' · textura='+input.textura+' · bordas='+input.bordas, true),
+    ()=> logLine('> comparando padrão com base de 9 hipóteses lesionais…'),
+    ()=> logLine('> aplicando pesos de suspeição (cor, borda, induração, duração, fatores de risco)'),
+    ()=> logLine('> consolidando triagem e conduta sugerida'),
+  ];
+
+  for(let i=0;i<nodes.length;i++){
+    nodes[i].classList.add('active');
+    stepLogs[i]();
+    await wait(420);
+    nodes[i].classList.remove('active');
+    nodes[i].classList.add('done');
+  }
+
+  const diagnoses = computeDiagnoses(input);
+  const risk = computeRisk(input);
+  const riskInfo = riskLabel(risk);
+  logLine('> pontuação de risco calculada: '+risk+'/100', true);
+
+  await wait(200);
+
+  const resultsEl = document.getElementById('results');
+  resultsEl.innerHTML = `
+    <div class="risk-banner ${riskInfo.cls}">
+      <div><div class="label">NÍVEL DE RISCO ESTIMADO</div><div class="value">${risk}/100</div></div>
+      <div style="text-align:right;"><div class="label">CLASSIFICAÇÃO</div><div class="value" style="font-size:15px;">${riskInfo.label}</div></div>
+    </div>
+    <div id="dxList"></div>
+    <div class="action-box">
+      <h3>Conduta sugerida</h3>
+      <p>${actionFor(risk)}</p>
+    </div>
+  `;
+
+  const dxList = document.getElementById('dxList');
+  diagnoses.forEach(([name, pct])=>{
+    const row = document.createElement('div');
+    row.className='dx-row';
+    row.innerHTML = `
+      <div class="dx-top"><span class="name">${name}</span><span class="pct">${pct}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:0%"></div></div>
+    `;
+    dxList.appendChild(row);
+    requestAnimationFrame(()=>{
+      setTimeout(()=>{ row.querySelector('.bar-fill').style.width = pct+'%'; }, 60);
+    });
+  });
+
+  document.querySelector('.status').innerHTML = '<span class="dot"></span> análise concluída';
+  runBtn.disabled = false;
+});
+</script>
+</body>
+</html>
